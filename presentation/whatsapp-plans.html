@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Plans — CMS &amp; Gateway</title>
+<style>
+  :root{
+    --bg:#f4f7f5; --surface:#ffffff; --surface-2:#eef2f0; --surface-3:#e5ebe8;
+    --border:#d7dedb; --border-strong:#c2ccc7;
+    --text:#14201c; --text-muted:#59685f; --text-faint:#7d8b83;
+    --cms:#0f9d76; --cms-ink:#066a4c; --cms-soft:#e2f4ee;
+    --gw:#5457e6; --gw-ink:#3a3ca8; --gw-soft:#e8e9fd;
+    --warn:#c2611b; --warn-soft:#fbeede; --warn-ink:#8c440f;
+    --bad:#c23b3b; --bad-soft:#fbe6e6;
+    --good:#0f9d76; --good-soft:#e2f4ee;
+    --radius:16px; --radius-sm:10px;
+    --shadow:0 1px 2px rgba(20,32,28,.06), 0 6px 20px rgba(20,32,28,.05);
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0c1310; --surface:#131d18; --surface-2:#1a2620; --surface-3:#22322b;
+      --border:#26362e; --border-strong:#324438;
+      --text:#e9f1ec; --text-muted:#9fb1a7; --text-faint:#7d9188;
+      --cms:#34d399; --cms-ink:#8ff0cf; --cms-soft:#12362a;
+      --gw:#a3a7ff; --gw-ink:#c7c9ff; --gw-soft:#20224a;
+      --warn:#e79a4d; --warn-soft:#3a2a16; --warn-ink:#f0b878;
+      --bad:#f08a8a; --bad-soft:#3a1e1e;
+      --good:#34d399; --good-soft:#12362a;
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:var(--sans); font-size:17px; line-height:1.55;
+    overflow-x:hidden;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:0 16px 64px}
+  h1,h2,h3,h4{line-height:1.2; margin:0}
+  p{margin:.5em 0}
+  a{color:var(--cms-ink)}
+  code{font-family:var(--mono); font-size:.86em; background:var(--surface-2);
+    padding:.1em .38em; border-radius:6px; border:1px solid var(--border)}
+
+  /* sticky nav */
+  .topnav{
+    position:sticky; top:0; z-index:100;
+    background:color-mix(in srgb, var(--surface) 86%, transparent);
+    backdrop-filter:saturate(1.4) blur(10px);
+    -webkit-backdrop-filter:saturate(1.4) blur(10px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px;
+  }
+  .brand{display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:.2px}
+  .brand svg{width:22px; height:22px; color:var(--cms)}
+  .navlinks{display:flex; gap:8px}
+  .navlinks a{
+    display:inline-flex; align-items:center; gap:6px;
+    min-height:40px; padding:0 14px; border-radius:999px;
+    font-weight:650; font-size:15px; text-decoration:none;
+    color:var(--text); background:var(--surface-2); border:1px solid var(--border);
+  }
+  .navlinks a.gw{color:var(--gw-ink)}
+  .navlinks a.cms{color:var(--cms-ink)}
+  .navlinks a:active{transform:translateY(1px)}
+
+  /* hero */
+  .hero{padding:34px 0 8px}
+  .hero .eyebrow{font-size:14px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint)}
+  .hero h1{font-size:30px; margin:.28em 0 .2em; letter-spacing:-.5px}
+  .hero p{color:var(--text-muted); font-size:17px}
+
+  /* section headers */
+  .section{scroll-margin-top:64px; padding-top:26px}
+  .sec-head{display:flex; align-items:center; gap:12px; margin:8px 0 6px}
+  .sec-num{
+    flex:0 0 auto; width:34px; height:34px; border-radius:10px;
+    display:grid; place-items:center; font-weight:800; font-size:16px; color:#fff;
+  }
+  .cms .sec-num{background:var(--cms)}
+  .gw .sec-num{background:var(--gw)}
+  .sec-head h2{font-size:23px; letter-spacing:-.3px}
+  .sec-sub{color:var(--text-muted); font-size:15.5px; margin:0 0 6px}
+
+  .badge{
+    display:inline-flex; align-items:center; gap:7px; font-size:13.5px; font-weight:700;
+    padding:5px 11px; border-radius:999px; line-height:1.1;
+  }
+  .badge.done{background:var(--good-soft); color:var(--cms-ink)}
+  .badge.review{background:var(--warn-soft); color:var(--warn-ink)}
+  .badge svg{width:15px;height:15px}
+
+  h3.blk{font-size:18px; margin:26px 0 4px; letter-spacing:-.2px}
+  .lead{color:var(--text-muted); font-size:16px; margin:2px 0 12px}
+
+  /* cards */
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow); margin:12px 0;
+  }
+  .card.tint-cms{border-color:color-mix(in srgb,var(--cms) 40%,var(--border)); background:linear-gradient(180deg,var(--cms-soft),var(--surface) 60%)}
+  .card.tint-gw{border-color:color-mix(in srgb,var(--gw) 40%,var(--border)); background:linear-gradient(180deg,var(--gw-soft),var(--surface) 60%)}
+  .card h4{font-size:16.5px; margin-bottom:4px}
+  .card p{font-size:15.5px; color:var(--text-muted)}
+  .card p strong{color:var(--text)}
+
+  /* the big idea hero card */
+  .bigidea{
+    border-radius:20px; padding:22px; margin:16px 0;
+    background:linear-gradient(150deg, var(--cms) 0%, #0b7d5e 100%);
+    color:#eafff8; box-shadow:0 10px 30px rgba(15,157,118,.28);
+  }
+  @media (prefers-color-scheme:dark){ .bigidea{background:linear-gradient(150deg,#0f5f48,#0a3f30); color:#dbffef} }
+  .bigidea .tag{font-size:13px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; opacity:.85}
+  .bigidea h3{font-size:22px; margin:8px 0 8px; color:#fff}
+  .bigidea p{font-size:16px; color:#eafff8; opacity:.96; margin:8px 0}
+  .bigidea .oneline{background:rgba(255,255,255,.14); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:15.5px}
+
+  /* flow diagram */
+  .flow{margin:14px 0}
+  .node{
+    background:var(--surface); border:1.5px solid var(--border-strong); border-radius:12px;
+    padding:12px 14px; text-align:center;
+  }
+  .node .nt{font-weight:750; font-size:15.5px}
+  .node .nd{font-size:13px; color:var(--text-muted); margin-top:2px; font-family:var(--mono)}
+  .node.k-cms{border-color:var(--cms); background:var(--cms-soft)}
+  .node.k-gw{border-color:var(--gw); background:var(--gw-soft)}
+  .node.k-meta{border-color:var(--warn); background:var(--warn-soft)}
+  .node.k-store{border-color:var(--border-strong); background:var(--surface-2)}
+  .conn{display:flex; justify-content:center; padding:5px 0; color:var(--text-faint)}
+  .conn svg{width:22px; height:22px}
+  .conn .lbl{font-size:12.5px; color:var(--text-faint); align-self:center; margin-left:6px; font-family:var(--mono)}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  @media (max-width:480px){ .row2{grid-template-columns:1fr} }
+
+  /* stat / compare cards */
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0}
+  @media (max-width:520px){ .stats{grid-template-columns:1fr} }
+  .stat{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; box-shadow:var(--shadow)}
+  .stat .lab{font-size:13px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em}
+  .stat .cmp{display:flex; align-items:baseline; gap:8px; margin-top:8px; flex-wrap:wrap}
+  .stat .old{font-size:14px; color:var(--bad); text-decoration:line-through; text-decoration-thickness:1.5px; font-weight:650}
+  .stat .arrow{color:var(--text-faint)}
+  .stat .new{font-size:22px; font-weight:800; color:var(--good); letter-spacing:-.3px}
+  .stat .new.mono{font-variant-numeric:tabular-nums}
+  .stat .note{font-size:13px; color:var(--text-muted); margin-top:6px}
+
+  /* key-value chips */
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin:8px 0}
+  .chip{
+    font-family:var(--mono); font-size:12.5px; font-weight:600;
+    padding:5px 10px; border-radius:8px; background:var(--surface-2);
+    border:1px solid var(--border); color:var(--text);
+  }
+  .chip.cms{background:var(--cms-soft); border-color:color-mix(in srgb,var(--cms) 35%,var(--border)); color:var(--cms-ink)}
+  .chip.gw{background:var(--gw-soft); border-color:color-mix(in srgb,var(--gw) 35%,var(--border)); color:var(--gw-ink)}
+
+  /* group blocks for data model */
+  .modelgrp{border:1px solid var(--border); border-radius:14px; padding:14px; margin:10px 0; background:var(--surface); box-shadow:var(--shadow)}
+  .modelgrp .gh{display:flex; align-items:center; gap:9px; margin-bottom:6px}
+  .modelgrp .gh .dot{width:10px;height:10px;border-radius:3px}
+  .modelgrp .gh b{font-size:15.5px}
+  .modelgrp .gh .k{margin-left:auto; font-size:12px; font-weight:700; color:var(--text-faint); text-transform:uppercase; letter-spacing:.05em}
+  .modelgrp small{display:block; color:var(--text-muted); font-size:14px; margin-top:4px}
+
+  /* state machine */
+  .fsm{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:10px 0; font-family:var(--mono); font-size:13px}
+  .fsm .s{padding:5px 9px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); font-weight:650}
+  .fsm .s.term{background:var(--cms-soft); border-color:var(--cms); color:var(--cms-ink)}
+  .fsm .g{color:var(--text-faint)}
+
+  /* tree */
+  .tree{font-family:var(--mono); font-size:13.5px; line-height:1.9; background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; overflow-x:auto}
+  .tree .n{color:var(--text)}
+  .tree .m{color:var(--text-muted)}
+  .tree .h{color:var(--cms-ink); font-weight:700}
+
+  /* walkthrough steps */
+  .steps{counter-reset:st; margin:12px 0}
+  .step{position:relative; padding:14px 14px 14px 52px; background:var(--surface); border:1px solid var(--border); border-radius:14px; margin:10px 0; box-shadow:var(--shadow)}
+  .step::before{counter-increment:st; content:counter(st); position:absolute; left:14px; top:14px; width:26px; height:26px; border-radius:8px; background:var(--cms); color:#fff; font-weight:800; font-size:14px; display:grid; place-items:center}
+  .step h4{font-size:15.5px; margin-bottom:3px}
+  .step p{font-size:14.5px; color:var(--text-muted); margin:2px 0}
+  .step .path{font-family:var(--mono); font-size:12.5px; color:var(--cms-ink); background:var(--cms-soft); border-radius:7px; padding:3px 7px; display:inline-block; margin-top:5px}
+
+  /* wireframe */
+  .panes{display:grid; grid-template-columns:0.9fr 1.1fr 1.3fr; gap:8px; margin:12px 0}
+  @media (max-width:640px){ .panes{grid-template-columns:1fr} }
+  .pane{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px; box-shadow:var(--shadow); min-width:0}
+  .pane .pt{font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px}
+  .wl{font-size:12.5px; padding:6px 8px; border-radius:8px; background:var(--surface-2); margin:5px 0; border:1px solid var(--border); line-height:1.35}
+  .wl.active{background:var(--cms-soft); border-color:var(--cms)}
+  .wl .mut{color:var(--text-faint); font-size:11.5px; display:block}
+  .bubble{font-size:12.5px; padding:7px 9px; border-radius:10px; margin:5px 0; max-width:86%}
+  .bubble.in{background:var(--surface-2); border:1px solid var(--border)}
+  .bubble.out{background:var(--cms-soft); border:1px solid color-mix(in srgb,var(--cms) 30%,var(--border)); margin-left:auto; text-align:left}
+  .metaline{font-size:11px; color:var(--text-faint); margin:4px 0}
+  .composer{font-size:12px; border:1px dashed var(--border-strong); border-radius:9px; padding:7px 9px; color:var(--text-muted); margin-top:8px; background:var(--surface-2)}
+  .ctx{border-top:1px dashed var(--border); margin-top:9px; padding-top:8px; font-size:11.5px; color:var(--text-muted); line-height:1.5}
+  .ctx b{color:var(--text)}
+
+  /* morph trio */
+  .trio{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:12px 0}
+  @media (max-width:640px){ .trio{grid-template-columns:1fr} }
+  .mini{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px; box-shadow:var(--shadow)}
+  .mini .mh{font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--cms-ink); margin-bottom:8px}
+  .mini .ml{font-family:var(--mono); font-size:11.5px; padding:3px 0; color:var(--text); display:flex; justify-content:space-between; gap:8px; border-bottom:1px dotted var(--border)}
+  .mini .ml .c{color:var(--text-faint)}
+  .mini .sub{padding-left:12px; color:var(--text-muted)}
+  .mini .cap{font-size:11.5px; color:var(--text-faint); margin-top:8px; line-height:1.45}
+
+  /* routing order */
+  .rank{margin:12px 0}
+  .rstep{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border)}
+  .rstep:last-child{border-bottom:0}
+  .rstep .rn{flex:0 0 auto; width:28px; height:28px; border-radius:999px; border:2px solid var(--cms); color:var(--cms-ink); font-weight:800; display:grid; place-items:center; font-size:14px; background:var(--cms-soft)}
+  .rstep .rb b{font-size:15px}
+  .rstep .rb .ex{font-family:var(--mono); font-size:12.5px; color:var(--text-muted); display:block; margin-top:2px}
+  .firsthit{font-size:13px; color:var(--text-faint); text-align:center; margin-top:6px; font-style:italic}
+
+  /* tables */
+  .table-wrap{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border); border-radius:12px; margin:12px 0; box-shadow:var(--shadow)}
+  table{border-collapse:collapse; width:100%; min-width:520px; font-size:14px; background:var(--surface)}
+  th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top}
+  th{background:var(--surface-2); font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-faint); position:sticky; top:0}
+  td strong{color:var(--text)}
+  tr:last-child td{border-bottom:0}
+  .rec{color:var(--cms-ink); font-weight:700}
+
+  /* review-caught cards */
+  .caught{border-left:4px solid var(--warn); background:var(--warn-soft); border-radius:10px; padding:12px 14px; margin:10px 0}
+  .caught b{color:var(--warn-ink); font-size:15px}
+  .caught p{font-size:14px; color:var(--text-muted); margin:4px 0 0}
+
+  /* db verdict */
+  .verdict{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+  .verdict .pill{font-size:20px; font-weight:800; color:var(--gw-ink); background:var(--gw-soft); border:1px solid color-mix(in srgb,var(--gw) 35%,var(--border)); padding:8px 14px; border-radius:12px}
+
+  hr.div{border:0; border-top:1px solid var(--border); margin:34px 0}
+
+  footer{margin-top:34px; padding-top:18px; border-top:1px solid var(--border); font-size:13.5px; color:var(--text-muted); line-height:1.6}
+  footer .status{display:inline-block; font-weight:700; color:var(--cms-ink); background:var(--cms-soft); padding:3px 9px; border-radius:7px; margin-bottom:6px}
+
+  details{margin:10px 0; border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow:hidden}
+  summary{cursor:pointer; padding:12px 14px; font-weight:700; font-size:14.5px; list-style:none; min-height:44px; display:flex; align-items:center; gap:8px}
+  summary::-webkit-details-marker{display:none}
+  summary .tw{width:16px;height:16px;transition:transform .2s; color:var(--text-faint)}
+  details[open] summary .tw{transform:rotate(90deg)}
+  details .dc{padding:0 14px 14px; font-size:14px; color:var(--text-muted)}
+  details .dc p{font-size:14px}
+
+  .keyval{font-size:14.5px; margin:6px 0}
+  .keyval b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<nav class="topnav">
+  <span class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-4-1L3 21l1.5-5.5A8.5 8.5 0 1 1 21 11.5z"/></svg>
+    WhatsApp Plans
+  </span>
+  <div class="navlinks">
+    <a class="cms" href="#cms">CMS</a>
+    <a class="gw" href="#gateway">Gateway</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">Two plans, one picture each</div>
+    <h1>WhatsApp CMS &amp; WhatsApp Gateway</h1>
+    <p>Two connected pieces. The <b>Gateway</b> is the fast pipe to WhatsApp. The <b>CMS</b> is the product staff work in. This page explains both in plain pictures — scroll, or jump using the buttons above.</p>
+  </header>
+
+  <!-- ============================ SECTION 1 : CMS ============================ -->
+  <section id="cms" class="section cms">
+    <div class="sec-head">
+      <div class="sec-num">1</div>
+      <h2>WhatsApp CMS</h2>
+    </div>
+    <span class="badge done">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      Final · review-passed
+    </span>
+
+    <!-- 1. What is it -->
+    <h3 class="blk">What it is</h3>
+    <div class="card tint-cms">
+      <h4>A customer desk that lives inside WhatsApp</h4>
+      <p>Customers message a company's WhatsApp number. Staff answer from one shared inbox. From those chats, staff raise <strong>Activities</strong> (a task to do) and <strong>Issues</strong> (a complaint to fix), then close them off. One product that many companies can use — no custom code per company.</p>
+    </div>
+    <div class="flow">
+      <div class="node k-meta"><div class="nt">Customer messages on WhatsApp</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-cms"><div class="nt">Staff reply from one shared inbox</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-cms"><div class="nt">Chat becomes an Activity or Issue</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-store"><div class="nt">Worked, tracked, resolved</div></div>
+    </div>
+
+    <!-- 2. THE BIG IDEA -->
+    <h3 class="blk">The big idea</h3>
+    <p class="lead">Every company is shaped differently — but we never rewrite the app for each one.</p>
+    <div class="bigidea">
+      <div class="tag">One knob shapes the whole product</div>
+      <h3>A company's structure is just a tree the company draws.</h3>
+      <p>Each branch of that tree (a "node") is four things at once: a <b>department</b>, a <b>work queue</b>, a <b>tag</b>, and a <b>permission boundary</b>. The company draws its own tree; the screen never changes — the left menu simply renders whatever tree they drew.</p>
+      <p>Alongside it, a simple <b>people-link graph</b> records who relates to whom — <code>agent_of</code>, <code>bought_from</code>, <code>oversees</code>. That is how the app knows "this shop belongs to that agent".</p>
+      <div class="oneline"><b>Departments, sales panels, and one-to-one businesses are not three features — they are three shapes of the same tree.</b></div>
+    </div>
+
+    <!-- 3. Architecture -->
+    <h3 class="blk">How the parts connect</h3>
+    <p class="lead">The CMS never talks to WhatsApp directly — the Gateway (Section 2) sits in between. Everything else is one tidy Go program with a database and a live inbox screen.</p>
+    <div class="flow">
+      <div class="node k-meta"><div class="nt">Meta / WhatsApp</div><div class="nd">the customer's app</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="lbl">via Gateway</span></div>
+      <div class="node k-gw"><div class="nt">WhatsApp Gateway</div><div class="nd">small versioned boundary</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-cms"><div class="nt">CMS — one Go program (monolith)</div><div class="nd">ingest · routing · inbox · work-items</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="row2">
+        <div class="node k-store"><div class="nt">PostgreSQL</div><div class="nd">RLS per company</div></div>
+        <div class="node k-store"><div class="nt">Redis</div><div class="nd">live counters · fan-out</div></div>
+      </div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="lbl">WebSocket (live)</span></div>
+      <div class="node k-cms"><div class="nt">Vue 3 inbox in the browser</div><div class="nd">updates instantly, no refresh</div></div>
+    </div>
+    <p class="lead"><b>Read it top to bottom:</b> a customer message rides in through the Gateway, the Go program files it and decides who it belongs to, saves it in Postgres, and pushes it live to the staff screen through a always-open WebSocket connection. RLS = the database itself refuses to show one company another company's chats.</p>
+
+    <!-- 4. Data model -->
+    <h3 class="blk">What the system stores</h3>
+    <p class="lead">Three neat piles. The first is identical for every company. The other two are the only things a company shapes for itself.</p>
+
+    <div class="modelgrp">
+      <div class="gh"><span class="dot" style="background:var(--text-faint)"></span><b>The fixed core</b><span class="k">same for everyone</span></div>
+      <div class="chips">
+        <span class="chip">Contact</span><span class="chip">Conversation</span><span class="chip">Message</span><span class="chip">WorkItem</span><span class="chip">Channel</span>
+      </div>
+      <small>People, their chats, each message, and the tasks/tickets raised from them. Plus three fixed staff roles.</small>
+      <div class="fsm" style="margin-top:10px">
+        <span class="c" style="font-family:var(--sans);font-size:12px;color:var(--text-faint);font-weight:700;margin-right:2px">WorkItem status:</span>
+        <span class="s">open</span><span class="g">→</span><span class="s">in&nbsp;progress</span><span class="g">→</span><span class="s">waiting</span><span class="g">→</span><span class="s">resolved</span><span class="g">→</span><span class="s term">closed</span>
+      </div>
+      <div class="chips">
+        <span class="chip cms">Admin</span><span class="chip cms">Head</span><span class="chip cms">Agent</span>
+      </div>
+    </div>
+
+    <div class="modelgrp">
+      <div class="gh"><span class="dot" style="background:var(--cms)"></span><b>Node tree</b><span class="k">org knob</span></div>
+      <small>The one drawing that expresses the whole company shape — every node is a queue + a department + a tag + a permission scope, all in one.</small>
+    </div>
+
+    <div class="modelgrp">
+      <div class="gh"><span class="dot" style="background:var(--gw)"></span><b>ContactLink graph</b><span class="k">people knob</span></div>
+      <small>Typed links between people. The company names the link types once, then connects contacts.</small>
+      <div class="chips">
+        <span class="chip gw">agent_of</span><span class="chip gw">bought_from</span><span class="chip gw">oversees</span>
+      </div>
+    </div>
+
+    <!-- 5. Flipkart walkthrough -->
+    <h3 class="blk">A worked example — a Flipkart-like company</h3>
+    <p class="lead">Field agents look after retailer shops; retailers sell to end users; a sales head watches over it all. Here is the exact same product carrying that shape.</p>
+
+    <div class="tree" aria-label="Company tree">
+<span class="m">(root)</span>
+├─ <span class="h">Sales Panels</span>
+│  ├─ North Panel <span class="m">· staff: Anita</span>
+│  │  ├─ <span class="n">Agent: Ramesh</span> <span class="m">· steward = Ramesh</span>
+│  │  └─ <span class="n">Agent: Priya</span> <span class="m">· steward = Priya</span>
+│  └─ South Panel
+├─ <span class="h">End User Care</span> <span class="m">· rule: type = end_user</span>
+└─ <span class="h">Internal</span> → Leadership
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <h4>A retailer messages</h4>
+        <p>Gupta Stores writes in. The system sees the link <code>Ramesh —agent_of→ Gupta</code>, so the chat lands in Ramesh's node — which Anita staffs.</p>
+        <span class="path">shop → agent_of → Ramesh's queue → Anita</span>
+      </div>
+      <div class="step">
+        <h4>An end user messages</h4>
+        <p>Suresh, a buyer, writes in. He has no agent link, so a plain rule catches him: anyone marked <code>end_user</code> goes to the End User Care team.</p>
+        <span class="path">buyer → rule (type = end_user) → End User Care</span>
+      </div>
+      <div class="step">
+        <h4>The sales head appears twice</h4>
+        <p>When he <b>messages in</b>, he is a Contact tagged Leadership → routed to the Admin queue like any customer. When he <b>logs in</b>, he is a Head user who sees every panel's numbers rolled up. Same person, no special code.</p>
+        <span class="path">Contact (tagged) + Head user (roll-ups)</span>
+      </div>
+    </div>
+    <p class="lead">Any other company maps the same way: draw the tree, name the link types, connect the contacts. Zero code.</p>
+
+    <!-- 6. Inbox UI -->
+    <h3 class="blk">The inbox — one screen, three panes</h3>
+    <p class="lead">Left = the company's tree (with live counts). Middle = the list of conversations. Right = the chat plus everything known about that contact. On a phone these stack; on desktop they sit side by side.</p>
+    <div class="panes">
+      <div class="pane">
+        <div class="pt">Tree</div>
+        <div class="wl active">Support <span class="mut">Mine 12 · Queue 5</span></div>
+        <div class="wl">Billing <span class="mut">7</span></div>
+        <div class="wl">Logistics <span class="mut">2</span></div>
+      </div>
+      <div class="pane">
+        <div class="pt">Conversations</div>
+        <div class="wl active">Gupta Stores <span class="mut">damaged cartons… · 2m</span></div>
+        <div class="wl">Suresh K <span class="mut">where is my order… · 11m</span></div>
+        <div class="wl">R. Traders <span class="mut">payment confirmed · 1h</span></div>
+      </div>
+      <div class="pane">
+        <div class="pt">Gupta Stores · 4h 12m left</div>
+        <div class="metaline">in: Support · via rule "keyword: damage"</div>
+        <div class="bubble in">damaged cartons in yesterday's lot</div>
+        <div class="bubble in">[photo]</div>
+        <div class="bubble out">We'll arrange pickup today ✓✓<span class="mut" style="font-size:10px;display:block;color:var(--text-faint)">— sent by Asha</span></div>
+        <div class="composer">Reply…  ·  the box locks to approved templates once the 24h window closes</div>
+        <div class="ctx"><b>Context</b> · type = retailer, city CBE<br>Graph: agent_of ← Ramesh · 3 end users<br>Work item: #212 Issue "damaged stock" · SLA 3h left</div>
+      </div>
+    </div>
+
+    <h4 style="font-size:15px;margin:20px 0 6px">Same screen, three company shapes</h4>
+    <p class="lead">Only the left pane and the context panel change — both are just projections of the tree. Nobody rebuilds anything.</p>
+    <div class="trio">
+      <div class="mini">
+        <div class="mh">Department</div>
+        <div class="ml">Support <span class="c">●</span></div>
+        <div class="ml sub">Mine <span class="c">12</span></div>
+        <div class="ml sub">Queue <span class="c">5</span></div>
+        <div class="ml">Billing <span class="c">7</span></div>
+        <div class="ml">Logistics <span class="c">2</span></div>
+        <div class="cap">Flat departments. No stewards, no people-links.</div>
+      </div>
+      <div class="mini">
+        <div class="mh">Panel</div>
+        <div class="ml">Sales Panels <span class="c">47</span></div>
+        <div class="ml sub">North <span class="c">21</span></div>
+        <div class="ml sub">Ramesh <span class="c">9</span></div>
+        <div class="ml sub">Priya <span class="c">12</span></div>
+        <div class="ml">End User Care <span class="c">14</span></div>
+        <div class="cap">Steward chip on every chat; people-graph in the side panel.</div>
+      </div>
+      <div class="mini">
+        <div class="mh">1-to-1 Direct</div>
+        <div class="ml">Mine <span class="c">14</span></div>
+        <div class="ml">Unassigned <span class="c">3</span></div>
+        <div class="ml">All <span class="c">▦</span></div>
+        <div class="cap">Tree is trivial, so the left pane collapses to three filters. Plain contact card.</div>
+      </div>
+    </div>
+
+    <!-- 7. Routing order -->
+    <h3 class="blk">How a message finds its home</h3>
+    <p class="lead">Four checks, always in this order. The first one that matches wins — so behaviour is always predictable, and every chat records which step routed it.</p>
+    <div class="card">
+      <div class="rank">
+        <div class="rstep"><div class="rn">1</div><div class="rb"><b>Sticky tag</b><span class="ex">contact pinned to a node — e.g. sales head → Leadership</span></div></div>
+        <div class="rstep"><div class="rn">2</div><div class="rb"><b>Steward link</b><span class="ex">agent_of edge — Gupta Stores → Ramesh's node</span></div></div>
+        <div class="rstep"><div class="rn">3</div><div class="rb"><b>Node rules</b><span class="ex">keyword / channel / attribute — type = end_user → End User Care</span></div></div>
+        <div class="rstep"><div class="rn">4</div><div class="rb"><b>Channel default</b><span class="ex">the catch-all node every number must have</span></div></div>
+      </div>
+      <div class="firsthit">first match wins · the reason is shown as a chip on the chat</div>
+    </div>
+
+    <!-- 8. Open questions -->
+    <h3 class="blk">Open questions for you</h3>
+    <p class="lead">Six business calls. Each already has a recommended default — the plan runs on the default unless you say otherwise.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Question</th><th>Recommended default</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td><strong>WhatsApp number allocation</strong> — dedicated per company, or pooled?</td><td class="rec">Dedicated per company — one busy tenant can't throttle the others.</td></tr>
+          <tr><td>2</td><td><strong>Onboarding</strong> — self-serve wizard, or we set it up with them?</td><td class="rec">Assisted, using the 3 starter presets. No wizard in v1.</td></tr>
+          <tr><td>3</td><td><strong>Reopen window</strong> — how long before a new message reopens an old chat?</td><td class="rec">7 days, tunable per company.</td></tr>
+          <tr><td>4</td><td><strong>Custom ticket stages</strong> in v1, or one shared 5-state flow?</td><td class="rec">One shared flow + free labels. Custom stages = named v2 escape hatch.</td></tr>
+          <tr><td>5</td><td><strong>Broadcast campaigns</strong> at launch?</td><td class="rec">No — v1.1. V1 is inbox + tickets.</td></tr>
+          <tr><td>6</td><td><strong>Field agents replying</strong> from the CMS — licensed seat, or a lite login?</td><td class="rec">Normal Agent seat. One identity model, no second login path.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details>
+      <summary><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>Why "fixed core + one tree" beat a fully build-it-yourself product</summary>
+      <div class="dc">
+        <p>Two designs were drawn from opposite ends. Design A let each company invent its own data shapes, workflows and screens — which means building a platform before a product, and every new company stalls at a blank setup screen. Design B ships a small opinionated core plus exactly one flexible knob (the tree), with the typed people-graph grafted in because real companies genuinely need it. B won: companies edit a working preset instead of authoring from nothing, and there is no per-company code to maintain.</p>
+      </div>
+    </details>
+  </section>
+
+  <hr class="div">
+
+  <!-- ============================ SECTION 2 : GATEWAY ============================ -->
+  <section id="gateway" class="section gw">
+    <div class="sec-head">
+      <div class="sec-num">2</div>
+      <h2>WhatsApp Gateway</h2>
+    </div>
+    <span class="badge done">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      Review passed — 3 spec bugs caught &amp; fixed before any code was written · architecture verified against real code
+    </span>
+
+    <!-- 1. The problem -->
+    <h3 class="blk">The problem</h3>
+    <div class="card tint-gw">
+      <h4>The old hub buckles under bursts</h4>
+      <p>Meta fires <strong>three little callbacks per message</strong> (sent, delivered, read). In a busy moment <strong>5,000+ arrive at once</strong>. The old hub spends <strong>150–200ms</strong> on each one — about <strong>17 per second</strong>. A 5,000 burst takes ~5 minutes just to acknowledge, so Meta times out, retries, and the flood feeds itself until the hub falls over.</p>
+    </div>
+
+    <!-- 2. Flow -->
+    <h3 class="blk">The new shape</h3>
+    <p class="lead">The Gateway acknowledges Meta in about a millisecond, buffers everything, then hands it to the sites in tidy batches instead of one web request per callback.</p>
+    <div class="flow">
+      <div class="node k-meta"><div class="nt">Meta webhook</div><div class="nd">3 callbacks/msg · 5k+ bursts</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="lbl">acked in ~1ms</span></div>
+      <div class="node k-gw"><div class="nt">Gateway — Redis buffer</div><div class="nd">write &amp; ack instantly</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="lbl">flush</span></div>
+      <div class="node k-store"><div class="nt">PostgreSQL (durable)</div><div class="nd">daily partitions</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span class="lbl">every 2 min · 300/batch</span></div>
+      <div class="node k-cms"><div class="nt">Sites — bulk-ingest</div><div class="nd">one job per batch</div></div>
+    </div>
+    <div class="card">
+      <p style="color:var(--text)"><b>Two things run alongside:</b> the Meta webhook is answered in ~1ms with nothing else happening on that thread; and any WhatsApp number not yet migrated is <b>passed through</b> to the old hub, byte-for-byte, so nothing breaks during the switch.</p>
+    </div>
+
+    <!-- 3. Stat cards -->
+    <h3 class="blk">The numbers</h3>
+    <div class="stats">
+      <div class="stat">
+        <div class="lab">Acknowledge one callback</div>
+        <div class="cmp"><span class="old">150–200ms</span><span class="arrow">→</span><span class="new mono">~1ms</span></div>
+        <div class="note">The hot path does no database work at all.</div>
+      </div>
+      <div class="stat">
+        <div class="lab">Drain a 5,000 burst</div>
+        <div class="cmp"><span class="old">~5 min</span><span class="arrow">→</span><span class="new mono">&lt;1 s</span></div>
+        <div class="note">Buffered first, processed steadily after.</div>
+      </div>
+      <div class="stat">
+        <div class="lab">3M callbacks/day become…</div>
+        <div class="cmp"><span class="new mono">~7</span></div>
+        <div class="note">batch POSTs per minute to a site — not 3 million web requests.</div>
+      </div>
+      <div class="stat">
+        <div class="lab">Requests hitting the sites</div>
+        <div class="cmp"><span class="new mono">~300×</span></div>
+        <div class="note">fewer — the single biggest lever in the design.</div>
+      </div>
+      <div class="stat">
+        <div class="lab">End-to-end lag</div>
+        <div class="cmp"><span class="new mono">2–4 min</span></div>
+        <div class="note">well inside the 10-minute allowance.</div>
+      </div>
+      <div class="stat">
+        <div class="lab">Webhook capacity</div>
+        <div class="cmp"><span class="old">~17/s</span><span class="arrow">→</span><span class="new mono">15k+/s</span></div>
+        <div class="note">roughly a thousand times today's whole fleet.</div>
+      </div>
+    </div>
+
+    <!-- 4. Zero-code cutover -->
+    <h3 class="blk">Switching over — zero code</h3>
+    <div class="card tint-gw">
+      <h4>The Gateway speaks the old hub's exact language</h4>
+      <p>Every site already calls the hub at fixed addresses with a fixed reply shape. The Gateway answers those same addresses byte-for-byte, so moving a site is <strong>one settings change</strong> — point its hub URL at the Gateway. <strong>Rolling back is two edits in the UI</strong>: point the URL back and flip the number to passthrough. No app code changes on any site.</p>
+    </div>
+
+    <!-- 5. DB verdict -->
+    <h3 class="blk">Which database</h3>
+    <div class="card">
+      <div class="verdict">
+        <span class="pill">PostgreSQL 16</span>
+        <span style="font-size:14.5px;color:var(--text-muted)">dedicated instance</span>
+      </div>
+      <p style="margin-top:10px">The Gateway <strong>must not share Frappe's database</strong> anyway — the whole point is to keep its load off the sites — so a new database service exists either way. Given that, Postgres wins on the things this job actually does: fast bulk inserts, safe queue-claiming (<code>SKIP LOCKED</code>), and instant retention cleanup by dropping a day's partition instead of deleting millions of rows.</p>
+    </div>
+
+    <!-- 6. Migration order -->
+    <h3 class="blk">Migration order</h3>
+    <p class="lead">Prove the pattern on the safest site first, then the strictest, then the busiest.</p>
+    <div class="flow">
+      <div class="node k-gw"><div class="nt">1 · pasarai_rotary</div><div class="nd">lowest risk — validates the whole pattern</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-gw"><div class="nt">2 · sihma</div><div class="nd">strict "no duplicates" — proves the guarantee</div></div>
+      <div class="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="node k-gw"><div class="nt">3 · essdee_partners_api</div><div class="nd">busiest, most flows — migrate last, pattern proven</div></div>
+    </div>
+
+    <!-- 7. What the review caught -->
+    <h3 class="blk">What the review caught</h3>
+    <p class="lead">Three real bugs found in the plan itself — before a single line of code was written. All three are now verified fixed, and a second review passed with nothing left to fix. Caught on paper costs minutes; caught in production costs outages.</p>
+    <div class="caught">
+      <b>1 · Redis trim could drop data</b>
+      <p>The buffer-cleanup was set to remove a fixed 1,000 items; if fewer arrived, it would quietly discard already-acknowledged callbacks. Fix: remove exactly the number processed.</p>
+    </div>
+    <div class="caught">
+      <b>2 · Replay-after-crash dedupe hole</b>
+      <p>On a crash-and-retry, rows were timestamped with "now", so a re-run made <em>different</em> rows that didn't collide — silent duplicates. Fix: stamp each row from the callback's own arrival time so a replay lands identically and de-duplicates.</p>
+    </div>
+    <div class="caught">
+      <b>3 · Inbound duplicate guard missing</b>
+      <p>Duplicate-protection existed for status callbacks but not for inbound messages. Fix: a matching uniqueness guard on inbound, so a re-delivered message is caught too.</p>
+    </div>
+
+    <details>
+      <summary><svg class="tw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>What stays the same during the switch</summary>
+      <div class="dc">
+        <p>Nothing existing is removed. Every old webhook endpoint, retry cron and hub setting stays in place — they are the rollback path and they keep serving numbers that haven't moved yet. Each number flips independently from "passthrough" (forwarded to the old hub) to "batch" (handled by the Gateway), so the two run side by side until the very last number is migrated and stable.</p>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    <span class="status">Plan only — no code written</span><br>
+    CMS docs in the <code>whatsapp_cms_plan</code> repo (push pending GitHub repo creation) · Gateway plan in <code>frappe-bench-v15/whatsapp-gateway/</code>.
+  </footer>
+
+</div>
+</body>
+</html>
